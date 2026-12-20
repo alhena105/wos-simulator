@@ -9,6 +9,8 @@ const SIDES = ['attacker', 'defender'];
 const SIDE_LABEL = { attacker: '공격측', defender: '방어측' };
 const SIDE_ICON = { attacker: '⚔', defender: '🛡' };
 const MAX_RUNS = 500;
+const PROFILE_PREFIX = 'profile:';   // preset <select> value for a saved profile
+const profiles = window.WosProfiles.createStore(window.WosProfiles.browserStorage());
 
 // Own simple line icons (shield, spear, bow).
 const ICON = {
@@ -133,6 +135,7 @@ function sideFromScenario(s) {
   return {
     name: s.name || '',
     fighter: s.fighter || '',
+    profile: '',
     stats: clone(s.stats),
     addHeroStats: !!s.add_heroes_stats,
     heroes,
@@ -193,6 +196,7 @@ function sanitizeSide(st) {
   const side = {
     name: String(st.name || '').slice(0, 24),
     fighter: C.fighters[st.fighter] ? st.fighter : '',
+    profile: typeof st.profile === 'string' ? st.profile : '',
     addHeroStats: !!st.addHeroStats,
     stats: {},
     heroes: emptyHeroes(),
@@ -226,7 +230,13 @@ function sanitizeSide(st) {
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(state)), 250);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      console.warn('[wos-sim] could not keep the last setup:', err);
+    }
+  }, 250);
 }
 
 function clampRuns(v) {
@@ -326,6 +336,7 @@ function renderSide(side) {
   const el = $(`#panel-${side}`);
   const total = st.troops.reduce((a, r) => a + (Number(r.count) || 0), 0);
   const fighters = Object.keys(C.fighters);
+  const mine = profiles.list();
   const savedHeroes = (C.fighters[st.fighter] || {}).heroes;
   const joinerCount = st.joiners.filter((j) => j.hero).length;
   const openKey = `${side}-joiners-open`;
@@ -335,10 +346,15 @@ function renderSide(side) {
     <header class="side-head">
       <span class="side-badge">${SIDE_ICON[side]} ${SIDE_LABEL[side]}</span>
       <input class="side-name" data-f="name" value="${esc(st.name)}" maxlength="24" aria-label="${SIDE_LABEL[side]} 이름" placeholder="이름">
-      <select class="preset" data-f="preset" aria-label="저장된 파이터 스탯 불러오기" title="fighters_data의 저장된 스탯 불러오기">
+      <select class="preset" data-f="preset" aria-label="내 프로필 또는 저장된 파이터 불러오기" title="내 프로필(이 브라우저) 또는 fighters_data의 저장된 스탯 불러오기">
         <option value="">직접 입력</option>
-        ${fighters.map((f) => `<option value="${esc(f)}"${f === st.fighter ? ' selected' : ''}>${esc(f)}</option>`).join('')}
+        ${mine.length ? `<optgroup label="★ 내 프로필 (이 브라우저)">${mine.map((p) =>
+          `<option value="${PROFILE_PREFIX}${esc(p.id)}"${p.id === st.profile ? ' selected' : ''}>★ ${esc(p.name)}</option>`).join('')}</optgroup>` : ''}
+        <optgroup label="기본 파이터 (fighters_data)">
+          ${fighters.map((f) => `<option value="${esc(f)}"${f === st.fighter && !st.profile ? ' selected' : ''}>${esc(f)}</option>`).join('')}
+        </optgroup>
       </select>
+      <button type="button" class="btn-ghost prof-btn" data-act="profiles" title="내 프로필 저장·불러오기" aria-label="${SIDE_LABEL[side]} 내 프로필 저장·불러오기">★</button>
     </header>
     <div class="side-body">
       <section class="block">
@@ -382,6 +398,11 @@ function onSideEvent(side, event) {
   switch (f) {
     case 'name': st.name = t.value; rerender = false; break;
     case 'preset': {
+      if (t.value.startsWith(PROFILE_PREFIX)) {
+        applyProfile(side, t.value.slice(PROFILE_PREFIX.length));
+        return;
+      }
+      st.profile = '';
       st.fighter = t.value;
       if (t.value) {
         st.stats = clone(C.fighters[t.value].stats);
@@ -428,6 +449,10 @@ function onSideClick(side, event) {
   const btn = event.target.closest('[data-act]');
   if (!btn) return;
   const st = state[side];
+  if (btn.dataset.act === 'profiles') {
+    openProfiles(side);
+    return;
+  }
   if (btn.dataset.act === 'add-troop') {
     const used = new Set(st.troops.map((r) => r.type));
     const type = TYPES.find((x) => !used.has(x)) || 'inf';
@@ -444,6 +469,225 @@ function onSideClick(side, event) {
 function changed() {
   save();
   $('#report').classList.toggle('stale', !!lastResult);
+}
+
+// ---------------------------------------------------------------------------
+// My profiles (web/profiles.js keeps them in this browser's localStorage only)
+// ---------------------------------------------------------------------------
+
+const dlg = { el: null, side: 'attacker', renaming: '', confirmDel: '', msg: null };
+
+function profileData(st, withJoiners) {
+  const heroes = {};
+  for (const type of TYPES) if (st.heroes[type].hero) heroes[type] = clone(st.heroes[type]);
+  const data = {
+    stats: clone(st.stats),
+    heroes,
+    troops: st.troops.map((r) => ({ type: r.type, tier: String(r.tier), fc: Number(r.fc), count: Number(r.count) || 0 })),
+  };
+  if (withJoiners) data.joiners = st.joiners.filter((j) => j.hero).map((j) => ({ hero: j.hero, level: Number(j.level) }));
+  return data;
+}
+
+// Replaces the side with the profile; a profile saved without joiners keeps the side's joiners.
+function applyProfile(side, id) {
+  const p = profiles.get(id);
+  if (!p) return false;
+  state[side] = sanitizeSide({
+    name: p.name, fighter: '', profile: p.id, addHeroStats: false,
+    stats: p.stats, heroes: p.heroes, troops: p.troops, joiners: p.joiners ?? state[side].joiners,
+  });
+  renderSide(side);
+  changed();
+  return true;
+}
+
+function profileSummary(p) {
+  const heroes = TYPES.map((t) => p.heroes[t]?.hero).filter(Boolean);
+  const total = p.troops.reduce((a, r) => a + r.count, 0);
+  const parts = [heroes.length ? heroes.join('·') : '영웅 없음', `병력 ${fmt(total)}`];
+  if (p.joiners) parts.push(`집결 ${p.joiners.length}`);
+  if (p.savedAt) parts.push(new Date(p.savedAt).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }));
+  return parts.join(' · ');
+}
+
+function profileRow(p) {
+  const inUse = SIDES.filter((s) => state[s].profile === p.id).map((s) => SIDE_ICON[s]).join('');
+  const info = dlg.renaming === p.id
+    ? `<div class="pf-info pf-edit">
+        <input type="text" id="pf-rename" value="${esc(p.name)}" maxlength="${window.WosProfiles.LIMITS.name}" aria-label="새 이름">
+        <button type="button" class="btn-ghost small" data-act="pf-rename-ok" data-id="${esc(p.id)}">확인</button>
+        <button type="button" class="btn-ghost small" data-act="pf-rename-cancel">취소</button>
+      </div>`
+    : `<div class="pf-info"><b>★ ${esc(p.name)}${inUse ? ` <span class="pf-inuse" title="지금 불러온 쪽">${inUse}</span>` : ''}</b><small>${esc(profileSummary(p))}</small></div>`;
+  const del = dlg.confirmDel === p.id;
+  return `
+    <li class="pf-row">
+      ${info}
+      <div class="pf-acts">
+        <button type="button" class="pf-load att" data-act="pf-load" data-side="attacker" data-id="${esc(p.id)}" aria-label="${esc(p.name)} 공격측에 불러오기">⚔ 공격</button>
+        <button type="button" class="pf-load def" data-act="pf-load" data-side="defender" data-id="${esc(p.id)}" aria-label="${esc(p.name)} 방어측에 불러오기">🛡 방어</button>
+        <button type="button" class="btn-ghost small" data-act="pf-rename" data-id="${esc(p.id)}" title="이름 바꾸기" aria-label="${esc(p.name)} 이름 바꾸기">✎</button>
+        <button type="button" class="btn-ghost small pf-del${del ? ' confirm' : ''}" data-act="pf-del" data-id="${esc(p.id)}" title="삭제" aria-label="${esc(p.name)} ${del ? '정말 삭제' : '삭제'}">${del ? '삭제?' : '🗑'}</button>
+      </div>
+    </li>`;
+}
+
+function renderProfiles() {
+  const side = dlg.side;
+  const st = state[side];
+  const list = profiles.list();
+  const loaded = st.profile && profiles.get(st.profile);
+  const keepName = dlg.el.querySelector('#pf-name')?.value;
+  const name = keepName ?? (loaded ? loaded.name : st.name);
+  const heroCount = TYPES.filter((t) => st.heroes[t].hero).length;
+  const joinerCount = st.joiners.filter((j) => j.hero).length;
+  const warn = profiles.status === 'ok' ? '' : `<p class="dlg-warn">${esc(profiles.notice)}</p>`;
+  const msg = dlg.msg ? `<p class="dlg-msg ${dlg.msg.kind}" role="status">${esc(dlg.msg.text)}</p>` : '<p class="dlg-msg" role="status"></p>';
+  dlg.el.innerHTML = `<div class="dlg-body">
+    <div class="dlg-head">
+      <h2 id="dlg-title">★ 내 프로필</h2>
+      <button type="button" class="x" data-act="pf-close" aria-label="닫기">×</button>
+    </div>
+    <p class="dlg-note">이 브라우저에만 저장됩니다. 서버나 레포로 보내지 않습니다. 다른 브라우저로 옮기려면 내보내기 파일을 쓰세요.</p>
+    ${warn}
+    <section class="dlg-sec ${side}">
+      <h3>${SIDE_ICON[side]} 지금 ${SIDE_LABEL[side]} 설정 저장 <small>영웅 ${heroCount} · 병력 ${st.troops.length}줄 · 스탯 12개</small></h3>
+      <div class="pf-save">
+        <input type="text" id="pf-name" value="${esc(name)}" maxlength="${window.WosProfiles.LIMITS.name}" placeholder="프로필 이름 (예: 내 계정)" aria-label="프로필 이름">
+        <button type="button" class="btn-primary small" data-act="pf-save" id="pf-save-btn">저장</button>
+      </div>
+      ${st.addHeroStats && (C.fighters[st.fighter] || {}).heroes ? `<p class="dlg-warn">${esc(st.fighter)}의 저장된 영웅 스탯 더하기는 프로필에 들어가지 않습니다. 필요하면 스탯 칸에 직접 더해 저장하세요.</p>` : ''}
+      <label class="check"><input type="checkbox" id="pf-joiners"${joinerCount ? ' checked' : ''}> 집결 참여 영웅도 저장 (지금 ${joinerCount}명)</label>
+    </section>
+    <section class="dlg-sec">
+      <h3>저장된 프로필 <small>${list.length}개 · 공격/방어를 누르면 바로 불러옵니다</small></h3>
+      ${list.length ? `<ul class="pf-list">${list.map(profileRow).join('')}</ul>` : '<p class="muted none">아직 없습니다. 위에서 지금 설정을 저장하세요.</p>'}
+    </section>
+    <div class="dlg-foot">
+      <button type="button" class="btn-ghost small" data-act="pf-export"${list.length ? '' : ' disabled'}>⬇ 파일로 내보내기</button>
+      <button type="button" class="btn-ghost small" data-act="pf-import">⬆ 파일 가져오기</button>
+    </div>
+    ${msg}</div>`;
+  updateSaveLabel();
+  if (dlg.renaming) dlg.el.querySelector('#pf-rename')?.focus();
+}
+
+function updateSaveLabel() {
+  const input = dlg.el.querySelector('#pf-name');
+  const btn = dlg.el.querySelector('#pf-save-btn');
+  if (!input || !btn) return;
+  const clean = window.WosProfiles.cleanName(input.value);
+  btn.textContent = clean && profiles.findByName(clean) ? '덮어쓰기' : '저장';
+  btn.disabled = !clean;
+}
+
+function openProfiles(side) {
+  dlg.side = side;
+  dlg.renaming = '';
+  dlg.confirmDel = '';
+  dlg.msg = null;
+  dlg.el.innerHTML = '';
+  renderProfiles();
+  if (!dlg.el.open) dlg.el.showModal();
+  dlg.el.querySelector('#pf-name')?.select();
+}
+
+function persistedNote(r) {
+  return r.persisted === false ? ' (브라우저 저장소에 쓰지 못해 이 탭에서만 유지됩니다)' : '';
+}
+
+function profilesChanged(msg) {
+  dlg.msg = msg;
+  renderProfiles();
+  renderSides();   // preset dropdowns list the profiles
+}
+
+function onProfilesClick(event) {
+  if (event.target === dlg.el) { dlg.el.close(); return; }   // backdrop
+  const btn = event.target.closest('[data-act]');
+  if (!btn || btn.disabled) return;
+  const act = btn.dataset.act;
+  const id = btn.dataset.id;
+  if (act !== 'pf-del') dlg.confirmDel = '';
+  switch (act) {
+    case 'pf-close': dlg.el.close(); break;
+    case 'pf-save': {
+      const name = dlg.el.querySelector('#pf-name').value;
+      const r = profiles.save(name, profileData(state[dlg.side], dlg.el.querySelector('#pf-joiners').checked));
+      if (r.error) { profilesChanged({ kind: 'err', text: r.error }); break; }
+      // the side now shows exactly what the profile holds (a fighters_data preset and its hero stats are not part of it)
+      Object.assign(state[dlg.side], { profile: r.profile.id, fighter: '', addHeroStats: false, name: r.profile.name });
+      changed();
+      profilesChanged({ kind: 'ok', text: `"${r.profile.name}" ${r.overwritten ? '덮어씀' : '저장함'}${persistedNote(r)}` });
+      break;
+    }
+    case 'pf-load':
+      if (applyProfile(btn.dataset.side, id)) {
+        dlg.el.close();
+        showTab(btn.dataset.side);
+      }
+      break;
+    case 'pf-rename': dlg.renaming = id; dlg.msg = null; renderProfiles(); break;
+    case 'pf-rename-cancel': dlg.renaming = ''; renderProfiles(); break;
+    case 'pf-rename-ok': {
+      const r = profiles.rename(id, dlg.el.querySelector('#pf-rename').value);
+      if (r.error) { dlg.msg = { kind: 'err', text: r.error }; renderProfiles(); break; }
+      dlg.renaming = '';
+      profilesChanged({ kind: 'ok', text: `이름을 "${r.profile.name}"(으)로 바꿈${persistedNote(r)}` });
+      break;
+    }
+    case 'pf-del': {
+      if (dlg.confirmDel !== id) {   // first tap arms, second tap deletes
+        dlg.confirmDel = id;
+        renderProfiles();
+        break;
+      }
+      const name = profiles.get(id)?.name;
+      const r = profiles.remove(id);
+      dlg.confirmDel = '';
+      for (const s of SIDES) if (state[s].profile === id) state[s].profile = '';
+      save();
+      profilesChanged({ kind: 'ok', text: `"${name}" 삭제함 (불러온 설정은 그대로 남습니다)${persistedNote(r)}` });
+      break;
+    }
+    case 'pf-export': exportProfiles(); break;
+    case 'pf-import': $('#profile-file').click(); break;
+    default: break;
+  }
+}
+
+function exportProfiles() {
+  const blob = new Blob([profiles.exportJson()], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  a.href = url;
+  a.download = `wos-sim-profiles-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  dlg.msg = { kind: 'ok', text: `프로필 ${profiles.list().length}개를 ${a.download} 파일로 내보냄` };
+  renderProfiles();
+}
+
+async function importProfiles(file) {
+  let r;
+  if (file.size > window.WosProfiles.LIMITS.fileBytes) r = { error: '파일이 너무 큽니다 (1MB 이하)' };
+  else {
+    try {
+      r = profiles.importJson(await file.text());
+    } catch (err) {
+      r = { error: `파일을 읽지 못했습니다: ${err.message || err}` };
+    }
+  }
+  if (r.error) { profilesChanged({ kind: 'err', text: `가져오기 실패: ${r.error}` }); return; }
+  const parts = [`새로 ${r.added}개`, `갱신 ${r.updated}개`];
+  if (r.unchanged) parts.push(`같음 ${r.unchanged}개`);
+  if (r.skipped.length) parts.push(`건너뜀 ${r.skipped.length}개 (${r.skipped.slice(0, 2).join('; ')}${r.skipped.length > 2 ? ' …' : ''})`);
+  profilesChanged({ kind: r.skipped.length ? 'err' : 'ok', text: `가져옴: ${parts.join(' · ')}${persistedNote(r)}` });
 }
 
 // ---------------------------------------------------------------------------
@@ -663,6 +907,21 @@ for (const side of SIDES) {
     if (key) sessionStorage.setItem(key, e.target.open ? '1' : '0');
   }, true);
 }
+
+dlg.el = $('#profiles-dlg');
+dlg.el.addEventListener('click', onProfilesClick);
+dlg.el.addEventListener('input', (e) => { if (e.target.id === 'pf-name') updateSaveLabel(); });
+dlg.el.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  const act = e.target.id === 'pf-name' ? 'pf-save' : e.target.id === 'pf-rename' ? 'pf-rename-ok' : '';
+  if (act) { e.preventDefault(); dlg.el.querySelector(`[data-act="${act}"]`)?.click(); }
+});
+$('#profile-file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) importProfiles(file);
+});
+if (profiles.status !== 'ok') console.warn('[wos-sim] profiles:', profiles.notice);
 
 $('#btn-battle').addEventListener('click', runBattle);
 $('#btn-many').addEventListener('click', runMany);

@@ -28,6 +28,7 @@ Run it locally from the repo root, then open http://127.0.0.1:8000/web/ :
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
+- **My profiles (★ next to each side's fighter list):** save the current side (stats, heroes and skill levels, troops, optionally rally joiners) as a named profile, then load it into the attacker or defender from the fighter list or the ★ dialog. Profiles live only in this browser's localStorage (`wos-sim-profiles:v1`) and are never sent anywhere or written to the repo, so put your own account there rather than in `fighters_data`. Use export/import (a JSON file) to back them up or move them to another browser. Logic: `web/profiles.js`, tests: `tests/web/profiles.test.js` (run by pytest when Node is installed).
 - The page needs internet access once to download Pyodide from the jsDelivr CDN; the engine files are loaded from this repo.
 - `web_api.py` is the entry point the page calls (`run_battle`, `run_many`, `catalog`). It returns plain dicts and never prints, exits or writes files.
 - After changing, adding or renaming a file in `Base_classes/`, `assets/`, `fighters_data/`, `web_api.py` or `web/` (app.js, style.css, worker.js), run `python web/build_manifest.py` (a test checks that `web/engine_files.json` is up to date). It stores a content hash per file; the page fetches the manifest with `cache: 'no-cache'` and every file as `file?v=<hash>`, so a reload after an update never mixes cached old files with new ones.

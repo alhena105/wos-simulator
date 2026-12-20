@@ -1,7 +1,8 @@
 {
  "web": {
-  "app.js": "7d05c38b6298",
-  "style.css": "1c61ad702fb7",
+  "app.js": "882801eecae3",
+  "profiles.js": "bd31d8bf85c0",
+  "style.css": "6c9e8a6a4345",
   "worker.js": "5286f744e908"
  },
  "engine": {
