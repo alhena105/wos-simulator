@@ -44,7 +44,7 @@ attacker.troops = {
 # attacker.add_heroes_stats()           
 
 
-# attacker.joiner_heroes = ['Jessie', 'Jasser', 'mOLLY', "mia"]   ## If this form is used, all joiners first skill are considered at level 5
+# attacker.joiner_heroes = ['Jessie', 'Jasser', 'mOLLY', "mia"]   ## If this form is used, all joiners first skill are considered at level 5. The same hero can be listed several times (e.g. 4 x 'Jessie').
 
 ###############################################
 # DEFENDER DATA

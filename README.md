@@ -61,6 +61,11 @@ Heroes and Joiner_heroes could be specified in one of the two following formats:
 2. OR `['Jessie', 'Jasser', 'molly']`
    If this format is used, skill levels will be fetched in `fighters_data\fighters_heroes.json`. If not found, they will be considered at level 5 (only first skill for hero_joiners).
 
+Several rally joiners can bring the same hero (for example four Jessies). Use the list format for that:
+`['Jessie', 'Jessie', 'Jasser', 'Jessie']`, or with levels `[{'hero': 'Jessie', 'skill_1': 5}, {'hero': 'Jessie', 'skill_1': 3}]`.
+Each joiner's first skill is a separate skill instance and stacks with the others like any two skills: the same effect op adds up, different ops multiply.
+The dict format above holds one joiner per hero. `joiner_heroes` (and the battle report) always come back as the list format.
+
 You can use `attacker.add_heroes_stats()` to add the specified heroes bonus stats (if they are not included already in `fighters_data\fighter_stats.json`).
 
 # Skills

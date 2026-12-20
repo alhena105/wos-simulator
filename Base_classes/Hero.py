@@ -4,43 +4,75 @@ class Hero:
     registry = JsonUtil.hero_registery
 
     @staticmethod
-    def get_heroes_skill_levels(_heroes_dict, fighter_name, _joiners = False):
-        if _joiners :
-            if len(_heroes_dict) > 4:
-                print(f"⚠️  Error:  only use 4 joiners !")
-                exit() 
-        else:
-            if len(_heroes_dict) > 3:
-                print(f"⚠️  Error:  only use 3 heroes !")
-                exit() 
+    def get_heroes_skill_levels(_heroes_dict, fighter_name):
+        if len(_heroes_dict) > 3:
+            print(f"⚠️  Error:  only use 3 heroes !")
+            exit() 
         skills_levels_dict = {}
         types = []
         for hero_n in _heroes_dict:
-            hero = hero_n.lower().capitalize()
-            if hero not in Hero.registry:
-                print(f"⚠️  Error:  Hero named '{hero}' not found !")
-                exit()
-            if (not _joiners) and (hero in skills_levels_dict.keys()):
+            hero = Hero._registered_name(hero_n)
+            if hero in skills_levels_dict.keys():
                 print(f"⚠️  Error:  Hero '{hero}' was used twice !")
                 exit()
-            if not _joiners:
-                _type = Hero.registry[hero][0]['skill_troop_type'].lower()[:4]
-                if _type in types:
-                    print(f"⚠️  Error:  You used 2 heroes of same type: {_type} !")
-                    exit()
-                types.append(_type)
-            skills_levels_dict[hero] = Hero._hero_skill_level(hero, fighter_name, {} if isinstance(_heroes_dict, list) else _heroes_dict[hero_n], _joiners)
+            _type = Hero.registry[hero][0]['skill_troop_type'].lower()[:4]
+            if _type in types:
+                print(f"⚠️  Error:  You used 2 heroes of same type: {_type} !")
+                exit()
+            types.append(_type)
+            skills_levels_dict[hero] = Hero._hero_skill_level(hero, fighter_name, {} if isinstance(_heroes_dict, list) else _heroes_dict[hero_n])
         return skills_levels_dict
 
     @staticmethod
-    def _hero_skill_level(hero_name: str, fighter_name, hero_skill_levels: dict = {}, _joiner = False):
-        h_skill_nums = [s['skill_num'] for s in Hero.registry[hero_name]]
+    def get_joiners_skill_levels(joiners):
+        """Rally joiners as a list, one entry per joiner: [{'hero': 'Jessie', 'skill_1': 5}, ...].
+
+        Several joiners may bring the same hero; each one keeps its own entry (and skill level).
+        Accepted input:
+            {'Jessie': {'skill_1': 5}, ...}                  (one joiner per hero)
+            ['Jessie', 'Jessie', ...]                        (skill_1 at level 5)
+            [{'hero': 'Jessie', 'skill_1': 4}, ...]          (the format returned here)
+        """
+        if isinstance(joiners, dict):
+            items = [(hero_n, levels or {}) for hero_n, levels in joiners.items()]
+        else:
+            items = []
+            for joiner in joiners or []:
+                if isinstance(joiner, dict):
+                    levels = {k: v for k, v in joiner.items() if k != 'hero'}
+                    items.append((joiner.get('hero'), levels))
+                else:
+                    items.append((joiner, {}))
+        if len(items) > 4:
+            print(f"⚠️  Error:  only use 4 joiners !")
+            exit() 
+        result = []
+        for hero_n, levels in items:
+            hero = Hero._registered_name(hero_n)
+            result.append({'hero': hero, **Hero._get_levels(levels, Hero._skill_nums(hero), hero, _joiner=True)})
+        return result
+
+    @staticmethod
+    def _registered_name(hero_n):
+        hero = str(hero_n).lower().capitalize()
+        if hero not in Hero.registry:
+            print(f"⚠️  Error:  Hero named '{hero}' not found !")
+            exit()
+        return hero
+
+    @staticmethod
+    def _skill_nums(hero_name):
+        return [s['skill_num'] for s in Hero.registry[hero_name]]
+
+    @staticmethod
+    def _hero_skill_level(hero_name: str, fighter_name, hero_skill_levels: dict = {}):
+        h_skill_nums = Hero._skill_nums(hero_name)
         if (not hero_skill_levels) and fighter_name and (fighter_name in JsonUtil.fighter_heroes):
             for hero in JsonUtil.fighter_heroes[fighter_name]:
                 if hero.lower() in hero_name.lower():
                     if 'skill_levels' in JsonUtil.fighter_heroes[fighter_name][hero]: 
                         hero_skill_levels = JsonUtil.fighter_heroes[fighter_name][hero]['skill_levels']
-        return Hero._get_levels(hero_skill_levels, h_skill_nums, hero_name, _joiner=_joiner)
+        return Hero._get_levels(hero_skill_levels, h_skill_nums, hero_name, _joiner=False)
 
     @staticmethod
     def _get_levels(hero_skill_levels, h_skill_nums, hero_name, _joiner):

@@ -156,22 +156,20 @@ def _heroes(raw, label):
 
 def _joiners(raw, label):
     # [{'hero': 'Jessie', 'level': 5}, ...] or {'Jessie': {'skill_1': 5}} or ['Jessie', ...]
+    # The same hero may appear several times: each joiner brings its own first skill.
     if isinstance(raw, dict):
         items = [{'hero': k, 'level': (v or {}).get('skill_1', 5)} for k, v in raw.items()]
     else:
         items = [x if isinstance(x, dict) else {'hero': x, 'level': 5} for x in (raw or [])]
-    joiners = {}
+    items = [item for item in items if item.get('hero')]
+    if len(items) > MAX_JOINERS:
+        raise ScenarioError(f"{label}: 집결 영웅은 최대 {MAX_JOINERS}명입니다.")
+    joiners = []
     for item in items:
-        if not item.get('hero'):
-            continue
         hero = _hero_name(item['hero'])
         level = _int(item.get('level', 5), f"{label} 집결 영웅 {hero} 레벨", 0, 5)
-        if hero in joiners:
-            raise ScenarioError(f"{label}: 집결 영웅 {hero}가 중복됩니다 (엔진은 영웅당 1명만 계산합니다).")
         if level:
-            joiners[hero] = {'skill_1': level}
-    if len(joiners) > MAX_JOINERS:
-        raise ScenarioError(f"{label}: 집결 영웅은 최대 {MAX_JOINERS}명입니다.")
+            joiners.append({'hero': hero, 'skill_1': level})
     return joiners
 
 
@@ -248,6 +246,7 @@ def _side_result(fighter, num_rounds):
         skill = effect._skill
         skills.append({
             'hero': skill.skill_hero,
+            'joiner': skill.joiner_slot,                # 1-4 for a rally joiner's skill, else None
             'troop_type': None if skill.skill_hero else _to_unitx(skill.skill_troop_type).name,
             'skill': skill.skill_name,
             'effect': effect.name,
@@ -333,11 +332,11 @@ def run_many(scenario, n, seed=None, on_progress=None):
         skills = {}
         for r in results:
             for s in r[side]['skills']:
-                key = (s['hero'], s['troop_type'], s['skill'], s['effect'])
+                key = (s['hero'], s['joiner'], s['troop_type'], s['skill'], s['effect'])
                 skills.setdefault(key, {**s, 'triggers': [], 'uses': [], 'extra_kills': []})
         for key, s in skills.items():
             for r in results:
-                hit = next((x for x in r[side]['skills'] if (x['hero'], x['troop_type'], x['skill'], x['effect']) == key), None)
+                hit = next((x for x in r[side]['skills'] if (x['hero'], x['joiner'], x['troop_type'], x['skill'], x['effect']) == key), None)
                 s['triggers'].append(hit['triggers'] if hit else 0)
                 s['uses'].append(hit['uses'] if hit else 0)
                 s['extra_kills'].append(hit['extra_kills'] if hit else 0)

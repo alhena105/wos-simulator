@@ -17,6 +17,7 @@ class Skill:
         self.skill_effects_data = skill_dict['skill_effects']
 
         self.skill_hero = skill_dict['skill_hero'] if skill_dict['skill_type'] == 'hero_skill' else None
+        self.joiner_slot = None     # 1-4 when the skill comes from a rally joiner (set by Fighter)
         self.skill_level = str(level or (5 if skill_dict['skill_type'] == 'hero_skill' else 1))
 
         # trackers:
@@ -24,11 +25,12 @@ class Skill:
 
 
     def r_skill_condition(self, fighter, _round):
-        # Already active, unless stackable in the same round
+        # Already active, unless stackable in the same round.
+        # Checked per skill instance, so two joiners with the same hero don't block each other.
         if _round > 0 and self.skill_round_stackable == False:
             for benefit in fighter.rounds[_round - 1].round_benefits:
                 benefit:Benefit
-                if (self.skill_name in benefit.id) and benefit.is_valid("any","any",_round):
+                if (benefit._effect._skill is self) and benefit.is_valid("any","any",_round):
                     return False
 
         # type-relation check : Skills that only work if their base_troop_type is still present in the battle
@@ -128,7 +130,9 @@ class Effect():
         return True
     
     def get_report(self):
-        skill_name = f"{self._skill.skill_hero or self._skill.skill_troop_type.upper()}- {self.name} (Lvl {self.level})"
+        source = self._skill.skill_hero or self._skill.skill_troop_type.upper()
+        if self._skill.joiner_slot: source += f" (joiner {self._skill.joiner_slot})"
+        skill_name = f"{source}- {self.name} (Lvl {self.level})"
         skill_data = f"{self.trigger_count} ({self.uses_count}){f' -Extra: {self.extra_kills:.1f}' if self.extra_kills else ''}"
         skill_type = f"({self.type})"
         return f"{skill_name}{' '* max(0,40-len(skill_name))}:  {skill_data}{' '*max(0,20-len(skill_data))} {skill_type}"

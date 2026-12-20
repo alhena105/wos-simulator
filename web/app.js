@@ -206,11 +206,10 @@ function sanitizeSide(st) {
       side.heroes[type] = { hero: hero.name, levels: Object.fromEntries(hero.skills.map((sk) => [sk.num, clampInt(h.levels?.[sk.num], 0, 5, 5)])) };
     }
   }
-  const used = new Set();
+  // the same hero may fill several joiner slots (each joiner brings its own first skill)
   for (let i = 0; i < 4; i += 1) {
     const j = (st.joiners || [])[i];
-    const ok = j && heroByName[j.hero] && !used.has(j.hero);
-    if (ok) used.add(j.hero);
+    const ok = j && heroByName[j.hero];
     side.joiners.push(ok ? { hero: j.hero, level: clampInt(j.level, 1, 5, 5) } : { hero: '', level: 5 });
   }
   for (const r of st.troops || []) {
@@ -304,10 +303,9 @@ function troopRow(row, i) {
     </div>`;
 }
 
-function joinerRow(st, j, i) {
-  const used = new Set(st.joiners.filter((x, k) => k !== i && x.hero).map((x) => x.hero));
+function joinerRow(j, i) {
   const groups = TYPES.map((type) => `<optgroup label="${TYPE_LABEL[type]}">${heroesByType[type].map((h) =>
-    `<option value="${esc(h.name)}"${h.name === j.hero ? ' selected' : ''}${used.has(h.name) ? ' disabled' : ''}>${esc(h.name)}</option>`).join('')}</optgroup>`).join('');
+    `<option value="${esc(h.name)}"${h.name === j.hero ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}</optgroup>`).join('');
   const hero = heroByName[j.hero];
   const skill1 = hero && hero.skills.find((s) => s.num === 1);
   return `
@@ -362,7 +360,7 @@ function renderSide(side) {
       </section>
       <details class="block joiners" data-open-key="${openKey}"${joinersOpen ? ' open' : ''}>
         <summary><h3>집결 참여 영웅 <small>${joinerCount}/4 · 1번 스킬만 적용</small></h3></summary>
-        ${st.joiners.map((j, i) => joinerRow(st, j, i)).join('')}
+        ${st.joiners.map((j, i) => joinerRow(j, i)).join('')}
       </details>
     </div>`;
 }
@@ -468,7 +466,7 @@ function skillList(skills, many) {
     .map((s) => {
       const effectNo = s.effects_in_skill > 1 ? ` <span class="eff">#${esc(String(s.effect).split('/').pop())}</span>` : '';
       const src = s.hero
-        ? `<span class="src hero">${esc(s.hero)}</span>`
+        ? `<span class="src hero">${esc(s.hero)}${s.joiner ? ` <small class="jn-tag" title="집결 참여 ${s.joiner}번">집결${s.joiner}</small>` : ''}</span>`
         : `<span class="src troop c-${s.troop_type}">${ICON[s.troop_type]}${TYPE_LABEL[s.troop_type]}</span>`;
       const count = s.permanent
         ? '<b class="cnt perm">상시</b>'
