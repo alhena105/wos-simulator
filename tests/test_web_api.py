@@ -152,7 +152,7 @@ def test_run_json_battle_and_catalog():
     ({'troops': {'infantry_t12': 10}}, 'infantry_t12'),
     ({'troops': {'infantry_t10': 0}}, '병력이 없습니다'),
     ({'joiner_heroes': [{'hero': h, 'level': 5} for h in ['Jessie', 'Jasser', 'Molly', 'Mia', 'Lumak']]}, '최대 4'),
-    ({'joiner_heroes': [{'hero': 'Jessie', 'level': 5}, {'hero': 'jessie', 'level': 3}]}, '중복'),
+    ({'joiner_heroes': [{'hero': 'Jessie', 'level': 5}] * 5}, '최대 4'),
     ({'stats': {'inf': [1, 2, 3]}}, '스탯'),
 ])
 def test_invalid_scenarios_return_errors_instead_of_exiting(patch, message):

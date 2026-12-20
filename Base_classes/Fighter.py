@@ -13,7 +13,7 @@ class Fighter:
         self._troops = {}
         self.stats = StatsBonus.from_list(JsonUtil.fighter_stats[self.name]) if self.load_fighter else StatsBonus()
         self._heroes = {}
-        self._joiner_heroes = {}
+        self._joiner_heroes = []
         
         self.skills = []
         self.effects = []
@@ -124,11 +124,14 @@ class Fighter:
             for skill in heroes_registry[hero]:
                 if f"skill_{skill['skill_num']}" in levels.keys():
                     self.skills.append(Skill(skill,level = levels[f"skill_{skill['skill_num']}"]))
-        # Joiners heroes (Hero.get_heroes_skill_levels only keeps 'skill_1' for joiners)
-        for hero, levels in self.joiner_heroes.items():
-            for skill in heroes_registry[hero]:
-                if f"skill_{skill['skill_num']}" in levels.keys():
-                    self.skills.append(Skill(skill,level = levels[f"skill_{skill['skill_num']}"]))
+        # Joiners heroes (Hero.get_joiners_skill_levels only keeps 'skill_1' for joiners).
+        # One Skill per joiner: joiners bringing the same hero each add their own skill instance.
+        for slot, joiner in enumerate(self.joiner_heroes, start=1):
+            for skill in heroes_registry[joiner['hero']]:
+                if f"skill_{skill['skill_num']}" in joiner:
+                    _skill = Skill(skill, level = joiner[f"skill_{skill['skill_num']}"])
+                    _skill.joiner_slot = slot
+                    self.skills.append(_skill)
 
     def _calc_troops_skills(self):
         _troop_skills_data = JsonUtil.troop_skills
@@ -179,12 +182,13 @@ class Fighter:
     
     @heroes.setter
     def heroes(self, _dict):
-        self._heroes = Hero.get_heroes_skill_levels(_dict, fighter_name = (self.name if self.load_fighter else None), _joiners= False)
+        self._heroes = Hero.get_heroes_skill_levels(_dict, fighter_name = (self.name if self.load_fighter else None))
 
     @property
     def joiner_heroes(self):
         return self._joiner_heroes
     
     @joiner_heroes.setter
-    def joiner_heroes(self, _dict):
-        self._joiner_heroes = Hero.get_heroes_skill_levels(_dict, fighter_name = None, _joiners= True)
+    def joiner_heroes(self, joiners):
+        # list (duplicates allowed) or the older {hero: skill_levels} dict, see Hero.get_joiners_skill_levels
+        self._joiner_heroes = Hero.get_joiners_skill_levels(joiners)

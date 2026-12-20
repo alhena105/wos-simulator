@@ -285,6 +285,7 @@ select:disabled { opacity: .5; }
 .src.hero { background: rgba(255, 211, 107, .14); color: var(--gold); }
 .src.troop { background: color-mix(in srgb, var(--tc) 14%, transparent); }
 .src .ico { width: 13px; height: 13px; vertical-align: 0; }
+.src .jn-tag { font-size: 9.5px; font-weight: 600; opacity: .75; }
 .sk { overflow-wrap: anywhere; line-height: 1.25; }
 .sk em { font-style: normal; color: var(--dim); font-size: 10.5px; }
 .sk .eff { color: var(--dim); font-size: 10.5px; }
