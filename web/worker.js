@@ -13,13 +13,16 @@ function progress(pct, text) {
   postMessage({ type: 'progress', pct, text });
 }
 
+// The manifest is always revalidated; each engine file is fetched as `<path>?v=<content hash>`,
+// so the browser cache can never hand back an old file next to new ones (see web/build_manifest.py).
 async function fetchEngineFiles() {
-  const res = await fetch(new URL('web/engine_files.json', ROOT));
+  const res = await fetch(new URL('web/engine_files.json', ROOT), { cache: 'no-cache' });
   if (!res.ok) throw new Error(`engine_files.json: HTTP ${res.status}`);
-  const list = await res.json();
+  const hashes = (await res.json()).engine;
+  const list = Object.keys(hashes);
   let done = 0;
   return Promise.all(list.map(async (path) => {
-    const r = await fetch(new URL(path, ROOT));
+    const r = await fetch(new URL(`${path}?v=${hashes[path]}`, ROOT));
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     const text = await r.text();
     done += 1;
