@@ -1,6 +1,6 @@
 """Write web/engine_files.json: a content hash for every file the web page loads from this repo.
 
-    {"web":    {"app.js": "<hash>", "style.css": "<hash>", "worker.js": "<hash>"},
+    {"web":    {"app.js": "<hash>", "profiles.js": "<hash>", "style.css": "<hash>", "worker.js": "<hash>"},
      "engine": {"Base_classes/Fight.py": "<hash>", ...}}   # the files worker.js loads into Pyodide
 
 The page fetches this manifest with cache: 'no-cache' and every other file as `<file>?v=<hash>`,
@@ -18,7 +18,7 @@ import os
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(REPO_ROOT, 'web', 'engine_files.json')
-WEB_FILES = ['app.js', 'style.css', 'worker.js']   # relative to web/
+WEB_FILES = ['app.js', 'profiles.js', 'style.css', 'worker.js']   # relative to web/
 ENGINE_PATTERNS = ['web_api.py', 'Base_classes/*.py', 'assets/*.json', 'assets/hero_skills/*.json', 'fighters_data/*.json']
 
 

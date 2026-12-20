@@ -188,8 +188,9 @@ def test_web_manifest_is_up_to_date():
 
 
 def test_web_manifest_hash_follows_file_content(tmp_path):
-    build = _build_manifest_module()['build']
-    for rel in ['web/app.js', 'web/style.css', 'web/worker.js', 'web_api.py', 'Base_classes/Hero.py']:
+    module = _build_manifest_module()
+    build = module['build']
+    for rel in [f'web/{name}' for name in module['WEB_FILES']] + ['web_api.py', 'Base_classes/Hero.py']:
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         with open(os.path.join(REPO_ROOT, rel), 'rb') as f:
             (tmp_path / rel).write_bytes(f.read())

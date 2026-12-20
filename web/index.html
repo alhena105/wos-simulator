@@ -57,10 +57,13 @@
     </section>
   </main>
 
+  <dialog id="profiles-dlg" class="dlg card" aria-labelledby="dlg-title"></dialog>
+  <input id="profile-file" type="file" accept=".json,application/json" hidden>
+
   <footer class="foot">비공식 팬 도구 · 게임 이미지·로고 미사용 · 엔진: ryo-HIT-1589/wos-simulator</footer>
 
   <script>
-    /* Load style.css and app.js (app.js loads worker.js) as `<file>?v=<content hash>` from
+    /* Load style.css, profiles.js and app.js (app.js loads worker.js) as `<file>?v=<content hash>` from
        engine_files.json, fetched with cache: 'no-cache', so a reload after an update never mixes
        cached old files with new ones. Run `python web/build_manifest.py` after editing them. */
     fetch('engine_files.json', { cache: 'no-cache' })
@@ -74,9 +77,12 @@
         css.href = v('style.css');
         css.onload = css.onerror = () => document.getElementById('boot-hide')?.remove();
         document.head.append(css);
-        const js = document.createElement('script');
-        js.src = v('app.js');
-        document.body.append(js);
+        for (const name of ['profiles.js', 'app.js']) {   // app.js uses profiles.js: keep this order
+          const js = document.createElement('script');
+          js.src = v(name);
+          js.async = false;
+          document.body.append(js);
+        }
       });
   </script>
 </body>
