@@ -17,6 +17,21 @@ Feel free to test and give feedback.
 6. You can print the round report using `f.format_report()`
 7. You can save a testcase using `f.save_testcase(testcase_file_path, result)`, by specifying the result from the actual game reports.
 
+# Web UI
+
+`web/` is a static web page that runs this same Python engine in the browser with [Pyodide](https://pyodide.org) (no server, no JS port of the engine).
+It lets you set up both sides (up to 3 heroes with skill levels, troops by type/tier/FC, stats or a saved fighter from `fighters_data`, up to 4 rally joiners), run one battle or N battles (win rate, average/min/max survivors, skill triggers), and keeps the last setup in the browser.
+
+Run it locally from the repo root, then open http://127.0.0.1:8000/web/ :
+
+```
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+- The page needs internet access once to download Pyodide from the jsDelivr CDN; the engine files are loaded from this repo.
+- `web_api.py` is the entry point the page calls (`run_battle`, `run_many`, `catalog`). It returns plain dicts and never prints, exits or writes files.
+- After adding or renaming a file in `Base_classes/`, `assets/` or `fighters_data/`, run `python web/build_manifest.py` (a test checks that `web/engine_files.json` is up to date).
+
 # Stats
 
 Add your accounts stats to `fighters_data\fighter_stats.json`.
