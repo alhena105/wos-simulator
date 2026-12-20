@@ -74,7 +74,7 @@ class Effect():
 
         self.type = effect_dict['effect_type']
         self.op = effect_dict['effect_op']
-        self.duration = effect_dict['effect_duration']
+        self.duration = Effect._normalized_duration(effect_dict['effect_duration'], self.name)
         # # self.unit_stackable = effect_dict['effect_unit_stackable']      # DEPRECATED: Replaced by using 'once' for trig_for_units
         self.is_chance = effect_dict['effect_is_chance']
         self.special = effect_dict['special']
@@ -95,7 +95,21 @@ class Effect():
         self.activations_count = 0
         self.uses_count = 0
         self.extra_kills = 0
-    
+
+    # Benefit.is_valid only knows 'turn' and 'attack'. Any other spelling would make the
+    # effect last forever, so plurals are normalised and anything else is rejected.
+    DURATION_TYPES = {'turn': 'turn', 'turns': 'turn', 'round': 'turn', 'rounds': 'turn',
+                      'attack': 'attack', 'attacks': 'attack'}
+
+    @staticmethod
+    def _normalized_duration(duration: dict, effect_name: str) -> dict:
+        raw_type = duration['duration_type']
+        key = raw_type.strip().lower() if isinstance(raw_type, str) else raw_type
+        if key not in Effect.DURATION_TYPES:
+            raise ValueError(f"Unknown duration_type '{raw_type}' for effect '{effect_name}' "
+                             f"(expected one of {sorted(set(Effect.DURATION_TYPES.values()))})")
+        return {**duration, 'duration_type': Effect.DURATION_TYPES[key]}
+
     def r_effect_condition(self, fighter, opponent, _round):
         # print(f'R{_round} ------ checking condition for effect {self.name}')
         # check if for_unit still present in battle

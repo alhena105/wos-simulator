@@ -169,7 +169,7 @@
                     "benefit_vs": "all"
                 },
                 "effect_duration": {
-                    "duration_type": "turns",
+                    "duration_type": "turn",
                     "duration_value": 2,
                     "effect_lag": 1
                 },
@@ -199,7 +199,7 @@
                     "benefit_vs": "all"
                 },
                 "effect_duration": {
-                    "duration_type": "turns",
+                    "duration_type": "turn",
                     "duration_value": 2,
                     "effect_lag": 1
                 },

@@ -33,7 +33,7 @@
                     "benefit_vs": "all"
                 },
                 "effect_duration": {
-                    "duration_type": "turns",
+                    "duration_type": "turn",
                     "duration_value": 3,
                     "effect_lag": 1
                 },
@@ -43,7 +43,7 @@
                     "2": 16,
                     "3": 24,
                     "4": 32,
-                    "5": 80
+                    "5": 40
                 },
                 "special": {}
             }
@@ -83,7 +83,7 @@
                     "benefit_vs": "target"
                 },
                 "effect_duration": {
-                    "duration_type": "turns",
+                    "duration_type": "turn",
                     "duration_value": 2,
                     "effect_lag": 1
                 },

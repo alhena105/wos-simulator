@@ -124,11 +124,11 @@ class Fighter:
             for skill in heroes_registry[hero]:
                 if f"skill_{skill['skill_num']}" in levels.keys():
                     self.skills.append(Skill(skill,level = levels[f"skill_{skill['skill_num']}"]))
-        # Joiners heroes
+        # Joiners heroes (Hero.get_heroes_skill_levels only keeps 'skill_1' for joiners)
         for hero, levels in self.joiner_heroes.items():
             for skill in heroes_registry[hero]:
-                if skill['skill_num'] in levels.keys():
-                    self.skills.append(Skill(skill,level = levels[skill['skill_num']]))
+                if f"skill_{skill['skill_num']}" in levels.keys():
+                    self.skills.append(Skill(skill,level = levels[f"skill_{skill['skill_num']}"]))
 
     def _calc_troops_skills(self):
         _troop_skills_data = JsonUtil.troop_skills

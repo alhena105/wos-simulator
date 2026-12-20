@@ -75,6 +75,8 @@ When using `check_testcases.py`:
 -   If a testcase dict contains a list of results in `game_report_result`, the average of these results will be considered for comparing against the simulations.
 -   When repeating, if `combine_repeats = True` then the average result of the repeated simulation will be printed for each testcase, otherwise it will print individual repeated simulation result up to `max_show`.
 
+Unit tests for the engine and skill data live in `tests/`. Run them with `pip install pytest` then `python -m pytest tests`.
+
 # CREDITS
 
 This is being made with the help of:
