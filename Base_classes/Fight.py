@@ -3,7 +3,6 @@ from Base_classes.UnitType import UnitType, prettify
 from Base_classes.StatsBonus import StatsBonus
 from Base_classes.BattleRound import BattleRound
 from datetime import datetime
-from tabulate import tabulate
 import math
 import json
 import os
@@ -142,6 +141,7 @@ class Fight:
 
     
     def format_report(self):
+        from tabulate import tabulate   # only needed for console output
         report = self.battle_report()
         att_is_winner = report['sim_result']['attacker'] > 0 
         headers = [f"ATTACKER ({report['attacker']['name']})    "+ ('✅' if att_is_winner else '❌'), '✦✦✦✦', f"DEFENDER ({report['defender']['name']})     " + ('❌' if att_is_winner else '✅')]
