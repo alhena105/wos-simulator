@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1726">
   <title>WOS 전투 시뮬레이터</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7' stroke='%238fdcff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <style id="boot-hide">body { visibility: hidden; }</style>
 </head>
 <body data-tab="attacker">
   <header class="topbar">
@@ -59,6 +59,25 @@
 
   <footer class="foot">비공식 팬 도구 · 게임 이미지·로고 미사용 · 엔진: ryo-HIT-1589/wos-simulator</footer>
 
-  <script src="app.js"></script>
+  <script>
+    /* Load style.css and app.js (app.js loads worker.js) as `<file>?v=<content hash>` from
+       engine_files.json, fetched with cache: 'no-cache', so a reload after an update never mixes
+       cached old files with new ones. Run `python web/build_manifest.py` after editing them. */
+    fetch('engine_files.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)   // the worker reports a missing manifest
+      .then((manifest) => {
+        window.WOS_MANIFEST = manifest;
+        const v = (name) => (manifest?.web?.[name] ? `${name}?v=${manifest.web[name]}` : name);
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = v('style.css');
+        css.onload = css.onerror = () => document.getElementById('boot-hide')?.remove();
+        document.head.append(css);
+        const js = document.createElement('script');
+        js.src = v('app.js');
+        document.body.append(js);
+      });
+  </script>
 </body>
 </html>

@@ -176,7 +176,37 @@ def test_saved_fighter_with_hero_stats():
 
 # --- web/engine_files.json ---------------------------------------------------------
 
+def _build_manifest_module():
+    return runpy.run_path(os.path.join(REPO_ROOT, 'web', 'build_manifest.py'))
+
+
 def test_web_manifest_is_up_to_date():
-    build = runpy.run_path(os.path.join(REPO_ROOT, 'web', 'build_manifest.py'))
+    # Fails when a listed file was added, renamed or edited without rebuilding the manifest: the page
+    # fetches each file as `<file>?v=<hash>`, so a stale hash lets the browser serve a cached old copy.
     with open(os.path.join(REPO_ROOT, 'web', 'engine_files.json'), encoding='utf-8') as f:
-        assert json.load(f) == build['engine_files'](), "run: python web/build_manifest.py"
+        assert json.load(f) == _build_manifest_module()['build'](), "run: python web/build_manifest.py"
+
+
+def test_web_manifest_hash_follows_file_content(tmp_path):
+    build = _build_manifest_module()['build']
+    for rel in ['web/app.js', 'web/style.css', 'web/worker.js', 'web_api.py', 'Base_classes/Hero.py']:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        with open(os.path.join(REPO_ROOT, rel), 'rb') as f:
+            (tmp_path / rel).write_bytes(f.read())
+    before = build(str(tmp_path))
+    assert set(before['engine']) == {'web_api.py', 'Base_classes/Hero.py'}
+
+    hero = tmp_path / 'Base_classes' / 'Hero.py'
+    hero.write_bytes(hero.read_bytes() + b'\n# changed\n')
+    worker = tmp_path / 'web' / 'worker.js'
+    worker.write_bytes(worker.read_bytes() + b'\n// changed\n')
+    after = build(str(tmp_path))
+    assert after['engine']['Base_classes/Hero.py'] != before['engine']['Base_classes/Hero.py']
+    assert after['engine']['web_api.py'] == before['engine']['web_api.py']
+    assert after['web']['worker.js'] != before['web']['worker.js']
+    assert after['web']['app.js'] == before['web']['app.js']
+
+    # line endings alone (git autocrlf checkouts) do not change a hash
+    api = tmp_path / 'web_api.py'
+    api.write_bytes(api.read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
+    assert build(str(tmp_path))['engine']['web_api.py'] == before['engine']['web_api.py']

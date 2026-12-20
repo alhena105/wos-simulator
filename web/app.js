@@ -26,7 +26,9 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 // Worker bridge
 // ---------------------------------------------------------------------------
 
-const worker = new Worker('worker.js', { type: 'module' });
+// index.html loads this file with the manifest it fetched; version the worker the same way.
+const workerHash = window.WOS_MANIFEST?.web?.['worker.js'];
+const worker = new Worker(workerHash ? `worker.js?v=${workerHash}` : 'worker.js', { type: 'module' });
 const pending = new Map();
 let nextId = 0;
 
