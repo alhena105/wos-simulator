@@ -27,7 +27,7 @@ class Skill:
 
 
     # A joiner's skill can behave differently from the same hero's skill on the rally leader
-    # (e.g. Gwen's Eagle vision only lasts the first turn for a joiner). 'joiner_override' replaces
+    # (no hero uses it at the moment). 'joiner_override' replaces
     # skill keys; the dict keys 'skill_frequency' and 'effect_duration' (the latter for every effect)
     # are merged. Returns a new dict: the shared hero registry is never modified.
     @staticmethod
