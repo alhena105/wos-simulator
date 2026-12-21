@@ -3,7 +3,9 @@ from Base_classes.UnitType import UnitType, _to_unitx
 from random import random
 
 class Skill:
-    def __init__(self, skill_dict: dict, level: int = 0) -> None:
+    def __init__(self, skill_dict: dict, level: int = 0, joiner_slot: int = None) -> None:
+        if joiner_slot and skill_dict.get('joiner_override'):
+            skill_dict = Skill._apply_joiner_override(skill_dict, skill_dict['joiner_override'])
         self.skill_name = skill_dict['skill_name']
         self.skill_type = skill_dict['skill_type']
         self.skill_troop_type = skill_dict['skill_troop_type']
@@ -17,12 +19,28 @@ class Skill:
         self.skill_effects_data = skill_dict['skill_effects']
 
         self.skill_hero = skill_dict['skill_hero'] if skill_dict['skill_type'] == 'hero_skill' else None
-        self.joiner_slot = None     # 1-4 when the skill comes from a rally joiner (set by Fighter)
+        self.joiner_slot = joiner_slot  # 1-4 when the skill comes from a rally joiner (set by Fighter)
         self.skill_level = str(level or (5 if skill_dict['skill_type'] == 'hero_skill' else 1))
 
         # trackers:
         self.procs = {}
 
+
+    # A joiner's skill can behave differently from the same hero's skill on the rally leader
+    # (e.g. Gwen's Eagle vision only lasts the first turn for a joiner). 'joiner_override' replaces
+    # skill keys; the dict keys 'skill_frequency' and 'effect_duration' (the latter for every effect)
+    # are merged. Returns a new dict: the shared hero registry is never modified.
+    @staticmethod
+    def _apply_joiner_override(skill_dict: dict, override: dict) -> dict:
+        override = dict(override)
+        duration = override.pop('effect_duration', None)
+        out = {**skill_dict, **override}
+        if 'skill_frequency' in override:
+            out['skill_frequency'] = {**skill_dict['skill_frequency'], **override['skill_frequency']}
+        if duration:
+            out['skill_effects'] = [{**e, 'effect_duration': {**e['effect_duration'], **duration}}
+                                    for e in skill_dict['skill_effects']]
+        return out
 
     def r_skill_condition(self, fighter, _round):
         # Already active, unless stackable in the same round.
