@@ -5,7 +5,7 @@
         "skill_name": "Eagle vision",
         "skill_description": "Increasing target's damage taken by X%",
         "skill_troop_type": "marksmen",
-        "skill_permanent": true,
+        "skill_permanent": false,
         "skill_is_chance": false,
         "skill_probability": 0,
         "skill_round_stackable": false,
@@ -13,19 +13,9 @@
         "skill_order": 1,
         "skill_type": "hero_skill",
         "skill_frequency": {
-            "frequency_type": null,
-            "frequency_value": 0
-        },
-        "joiner_override": {
-            "skill_permanent": false,
-            "skill_frequency": {
-                "frequency_type": "turn",
-                "frequency_value": 1,
-                "skill_last_round": 1
-            },
-            "effect_duration": {
-                "duration_value": 1
-            }
+            "frequency_type": "turn",
+            "frequency_value": 1,
+            "skill_last_round": 1
         },
         "skill_effects": [
             {
@@ -45,7 +35,7 @@
                 },
                 "effect_duration": {
                     "duration_type": "turn",
-                    "duration_value": -1,
+                    "duration_value": 1,
                     "effect_lag": 0
                 },
                 "effect_probabilities": {},
