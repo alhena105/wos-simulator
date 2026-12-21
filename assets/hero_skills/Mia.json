@@ -19,8 +19,8 @@
         "skill_effects": [
             {
                 "affects_opponent": true,
-                "effect_type": "OppDefenseDown",
-                "effect_op": 212,
+                "effect_type": "DamageUp",
+                "effect_op": 103,
                 "extra_attack": false,
                 "effect_is_chance": true,
                 "effect_num": "Bad luck streak/1",
