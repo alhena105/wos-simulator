@@ -16,6 +16,17 @@
             "frequency_type": null,
             "frequency_value": 0
         },
+        "joiner_override": {
+            "skill_permanent": false,
+            "skill_frequency": {
+                "frequency_type": "turn",
+                "frequency_value": 1,
+                "skill_last_round": 1
+            },
+            "effect_duration": {
+                "duration_value": 1
+            }
+        },
         "skill_effects": [
             {
                 "affects_opponent": true,

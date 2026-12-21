@@ -78,6 +78,7 @@ Improving the simulator accuracy means finding the correct attributes for the di
 -   Save the spreadsheet in csv format in the `skills` folder.
 -   run `skills/export_hero_skills_dicts.py` to export hero dicts from the csv file to assets folder.
 -   Feel free to modify the hero skills attributes for testing, and share feedback with us.
+-   `joiner_override` (optional JSON on a skill's first row) changes a skill only when a rally joiner brings the hero. It replaces skill keys and merges `skill_frequency` and every effect's `effect_duration`. Gwen's Eagle vision uses it to last only the first turn for a joiner, while the rally leader's lasts all battle.
 
 # Testcases
 

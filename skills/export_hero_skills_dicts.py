@@ -65,6 +65,11 @@ def make_hero_dicts(csv_file_path = 'skills/Fitz_hero_skills.csv', export_dicts_
                 if convert_value(row['skill_first_round']) : sk['skill_frequency']['skill_first_round'] = convert_value(row['skill_first_round'])
                 if convert_value(row['skill_last_round']) : sk['skill_frequency']['skill_last_round'] = convert_value(row['skill_last_round'])
 
+                # Optional JSON on the skill's first row, applied only when a rally joiner brings the hero
+                # (see Skill._apply_joiner_override). Omitted from the JSON when empty.
+                if convert_value(row.get('joiner_override') or ''):
+                    sk['joiner_override'] = json.loads(row['joiner_override'])
+
                 sk['skill_effects'] = []
                 skills_dict[hero_name].append(sk)
             

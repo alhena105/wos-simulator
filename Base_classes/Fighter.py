@@ -129,9 +129,7 @@ class Fighter:
         for slot, joiner in enumerate(self.joiner_heroes, start=1):
             for skill in heroes_registry[joiner['hero']]:
                 if f"skill_{skill['skill_num']}" in joiner:
-                    _skill = Skill(skill, level = joiner[f"skill_{skill['skill_num']}"])
-                    _skill.joiner_slot = slot
-                    self.skills.append(_skill)
+                    self.skills.append(Skill(skill, level = joiner[f"skill_{skill['skill_num']}"], joiner_slot = slot))
 
     def _calc_troops_skills(self):
         _troop_skills_data = JsonUtil.troop_skills
